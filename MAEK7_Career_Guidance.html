@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAEK7 Career Guidance | التوجيه المهني للمراهقين</title>
+    <script type="importmap">
+        { "imports": { "@google/generative-ai": "https://esm.run/@google/generative-ai" } }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui; }
+        :root {
+            --bg-dark: #0a0c12; --bg-card: #0f131c; --bg-input: #1a1e29;
+            --border: #2d3748; --text: #eef2ff; --primary: #f97316;
+        }
+        body.light-mode { --bg-dark: #f3f4f6; --bg-card: #ffffff; --bg-input: #e5e7eb; --border: #d1d5db; --text: #1f2937; }
+        body { background: var(--bg-dark); color: var(--text); transition: 0.3s; padding: 20px; }
+        .container { max-width: 900px; margin: auto; }
+        .card { background: var(--bg-card); border-radius: 28px; padding: 24px; margin-bottom: 24px; border: 1px solid var(--border); }
+        select, textarea, input { width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: 16px; padding: 12px; margin-bottom: 15px; color: var(--text); }
+        .btn { background: var(--primary); border: none; padding: 10px 20px; border-radius: 40px; color: white; cursor: pointer; }
+        .result { background: var(--bg-input); border-radius: 20px; padding: 16px; margin-top: 16px; display: none; line-height: 1.6; }
+        .toast { position: fixed; bottom: 20px; left: 20px; background: var(--primary); padding: 12px 24px; border-radius: 40px; z-index: 2000; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-100%); } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card"><h1 style="color:var(--primary);">🎓 MAEK7 Career Guidance</h1><p>اكتشف مسارك المهني المناسب</p></div>
+    <div><input type="password" id="apiKey" placeholder="🔑 مفتاح Gemini API" style="width:300px;"><button id="themeToggle" class="btn">🌙</button></div>
+    <div class="card">
+        <h3>📝 اختبار الميول المهني</h3>
+        <textarea id="interestAnswers" rows="4" placeholder="أجب عن الأسئلة التالية (مثال: أحب حل الألغاز، أفضل العمل ضمن فريق، أميل للرياضيات...)"></textarea>
+        <button id="analyzeInterestBtn" class="btn">🔍 تحليل الميول واقتراح مسارات</button>
+        <div id="interestResult" class="result"></div>
+    </div>
+    <div class="card">
+        <h3>📊 تفصيل المهنة</h3>
+        <input type="text" id="careerName" placeholder="اسم المهنة (مثال: مهندس برمجيات، طبيب، محامي)">
+        <button id="careerDetailsBtn" class="btn">📖 عرض تفاصيل المهنة</button>
+        <div id="careerDetailsResult" class="result"></div>
+    </div>
+    <div class="card">
+        <h3>⚖️ مقارنة مسارين مهنيين</h3>
+        <input type="text" id="careerA" placeholder="المسار الأول">
+        <input type="text" id="careerB" placeholder="المسار الثاني">
+        <button id="compareCareersBtn" class="btn">🔍 مقارنة</button>
+        <div id="compareResult" class="result"></div>
+    </div>
+</div>
+<script type="module">
+    import { GoogleGenerativeAI } from "@google/generative-ai";
+    const apiInput = document.getElementById('apiKey');
+    const interestAnswers = document.getElementById('interestAnswers');
+    const analyzeInterestBtn = document.getElementById('analyzeInterestBtn');
+    const interestResult = document.getElementById('interestResult');
+    const careerName = document.getElementById('careerName');
+    const careerDetailsBtn = document.getElementById('careerDetailsBtn');
+    const careerDetailsResult = document.getElementById('careerDetailsResult');
+    const careerA = document.getElementById('careerA');
+    const careerB = document.getElementById('careerB');
+    const compareCareersBtn = document.getElementById('compareCareersBtn');
+    const compareResult = document.getElementById('compareResult');
+    const themeToggle = document.getElementById('themeToggle');
+
+    function hasKey() { const key=apiInput.value.trim(); return key && key.length>10; }
+    async function callAI(prompt, fallback) { if(hasKey()){ try{ const genAI=new GoogleGenerativeAI(apiInput.value.trim()); const model=genAI.getGenerativeModel({model:"gemini-2.5-flash"}); const res=await model.generateContent(prompt); return res.response.text(); }catch(e){ return `⚠️ خطأ: ${e.message}\n${fallback}`; } } return `🔑 مفتاح مفقود.\n${fallback}`; }
+    function showToast(msg) { const t=document.createElement('div'); t.className='toast'; t.innerText=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),3000); }
+    analyzeInterestBtn.onclick = async () => {
+        const text = interestAnswers.value.trim();
+        if(!text){ showToast("أجب عن الأسئلة أولاً",true); return; }
+        interestResult.style.display='block'; interestResult.innerHTML="🔄 جاري التحليل...";
+        const res = await callAI(`بناءً على الإجابات التالية: ${text}. حدد 3 مسارات مهنية مناسبة للمراهق مع ذكر سبب الاختيار.`, "المسارات المقترحة: تقنية المعلومات، التصميم الجرافيكي، التسويق الرقمي.");
+        interestResult.innerHTML = res.replace(/\n/g,'<br>');
+    };
+    careerDetailsBtn.onclick = async () => {
+        const career = careerName.value.trim();
+        if(!career){ showToast("أدخل اسم المهنة",true); return; }
+        careerDetailsResult.style.display='block'; careerDetailsResult.innerHTML="🔄 جاري البحث...";
+        const res = await callAI(`قدّم وصفاً شاملاً لمهنة "${career}" يشمل: المهارات المطلوبة، المواد الدراسية المساعدة، متوسط الراتب، وفرص العمل المستقبلية.`, "هذه المهنة تتطلب مهارات تحليلية، المواد الأساسية: الرياضيات والفيزياء.");
+        careerDetailsResult.innerHTML = res.replace(/\n/g,'<br>');
+    };
+    compareCareersBtn.onclick = async () => {
+        const a = careerA.value.trim();
+        const b = careerB.value.trim();
+        if(!a||!b){ showToast("أدخل المسارين للمقارنة",true); return; }
+        compareResult.style.display='block'; compareResult.innerHTML="🔄 جاري المقارنة...";
+        const res = await callAI(`قارن بين مهنة "${a}" و "${b}" من حيث: الصعوبة، فرص العمل، الدخل، والمواد الدراسية المطلوبة.`, `كل من ${a} و ${b} لهما مستقبل واعد، لكن ${a} قد يتطلب دراسة أطول.`);
+        compareResult.innerHTML = res.replace(/\n/g,'<br>');
+    };
+    themeToggle.onclick = () => { document.body.classList.toggle('light-mode'); localStorage.setItem('maek7_cg_theme', document.body.classList.contains('light-mode')?'light':'dark'); };
+    const savedKey=localStorage.getItem('maek7_cg_key'); if(savedKey) apiInput.value=savedKey;
+    const savedTheme=localStorage.getItem('maek7_cg_theme'); if(savedTheme==='light') document.body.classList.add('light-mode');
+</script>
+</body>
+</html>
